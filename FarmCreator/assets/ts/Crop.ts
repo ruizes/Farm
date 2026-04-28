@@ -1,5 +1,6 @@
 import { _decorator, Node, Button, Sprite, SpriteAtlas, JsonAsset, resources, SpriteFrame, UITransform, Vec2, Layers, error } from 'cc';
 import { Common, NaturalEnv, common } from './Common'
+import { playerData } from './PlayerData'
 
 const { ccclass, property } = _decorator;
 
@@ -75,6 +76,15 @@ export class CropData {
     // 一次生命周期最大的成熟次数
     public HarvestMaxTimes: number = 1;
 
+    // 种子购买价格
+    public BuyPrice: number = 0;
+
+    // 果实售卖价格
+    public SellPrice: number = 0;
+
+    // 收获获得的经验值
+    public Exp: number = 0;
+
     // 生命周期数组
     public Lifecycles: CropLifecycle[] = [];
 
@@ -99,6 +109,9 @@ export class CropData {
                 this.TempLow = crop.TempLow;
                 this.TempHigh = crop.TempHigh;
                 this.HarvestMaxTimes = crop.HarvestMaxTimes;
+                this.BuyPrice = crop.BuyPrice;
+                this.SellPrice = crop.SellPrice;
+                this.Exp = crop.Exp;
                 this.Lifecycles = crop.Lifecycles;
                 break;
             }
@@ -114,6 +127,9 @@ export class CropData {
         cropData.HarvestMaxTimes = json.matureTimes;
         cropData.TempLow = json.tempLow;
         cropData.TempHigh = json.tempHigh;
+        cropData.BuyPrice = json.buyPrice ?? 0;
+        cropData.SellPrice = json.sellPrice ?? 0;
+        cropData.Exp = json.exp ?? 0;
 
         for (var i = 0; i < json.lifecycle.length; i++) {
             var lifecycle = CropLifecycle.deserialize(json.lifecycle[i]);
@@ -222,8 +238,10 @@ export class CropNode extends Node {
             needUpdate = true;
         } else if (this.cropState == CropState.Dead) {
             common.audioController.playSoundWipe();   // 播放音效：铲除
-            this.born();
-            needUpdate = true;
+            // 死亡的作物铲除后销毁节点，让玩家可以重新种植
+            this.removeFromParent();
+            this.destroy();
+            return;
         }
 
         if (needUpdate) {
@@ -342,11 +360,13 @@ export class CropNode extends Node {
     // 收获
     onHarvest(): void {
         if (this.isMature()) {
-            console.log(`作物: ${this.crop.CropName}(${this.crop.CropId})  收获了xxx`);
+            console.log(`作物: ${this.crop.CropName}(${this.crop.CropId})  收获了！获得金币: ${this.crop.SellPrice}, 经验: ${this.crop.Exp}`);
             common.audioController.playSoundGather();   // 播放收获音效
 
+            playerData.addGold(this.crop.SellPrice);
+            playerData.addExperience(this.crop.Exp);
+
             this.HarvestTimes += 1;
-            //common.audioController.playMatureEffect();   // 播放成熟音效
 
             if (this.crop.HarvestMaxTimes > 0 && this.HarvestTimes >= this.crop.HarvestMaxTimes) {
                 this.Die();
