@@ -1,5 +1,6 @@
 import { _decorator, Node, Button, Sprite, SpriteAtlas, JsonAsset, resources, SpriteFrame, UITransform, Vec2, Layers, error } from 'cc';
 import { Common, NaturalEnv, common } from './Common'
+import { taskAchievementManager, EventType } from './TaskAchievement'
 
 const { ccclass, property } = _decorator;
 
@@ -223,6 +224,7 @@ export class CropNode extends Node {
         } else if (this.cropState == CropState.Dead) {
             common.audioController.playSoundWipe();   // 播放音效：铲除
             this.born();
+            taskAchievementManager.reportEvent(EventType.Weed, 1);
             needUpdate = true;
         }
 
@@ -346,7 +348,8 @@ export class CropNode extends Node {
             common.audioController.playSoundGather();   // 播放收获音效
 
             this.HarvestTimes += 1;
-            //common.audioController.playMatureEffect();   // 播放成熟音效
+            
+            taskAchievementManager.reportEvent(EventType.HarvestCrop, 1);
 
             if (this.crop.HarvestMaxTimes > 0 && this.HarvestTimes >= this.crop.HarvestMaxTimes) {
                 this.Die();
