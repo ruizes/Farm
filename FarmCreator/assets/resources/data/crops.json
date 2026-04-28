@@ -6,6 +6,9 @@
         "matureTimes":1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 125,
+        "sellPrice": 27,
+        "exp": 15,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -45,6 +48,9 @@
         "matureTimes":1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 163,
+        "sellPrice": 35,
+        "exp": 18,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -84,6 +90,9 @@
         "matureTimes":1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 175,
+        "sellPrice": 45,
+        "exp": 20,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -129,6 +138,9 @@
         "matureTimes":1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 188,
+        "sellPrice": 50,
+        "exp": 22,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -174,6 +186,9 @@
         "matureTimes":1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 230,
+        "sellPrice": 55,
+        "exp": 25,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -219,6 +234,9 @@
         "matureTimes":1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 251,
+        "sellPrice": 60,
+        "exp": 28,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -264,6 +282,9 @@
         "matureTimes":1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 266,
+        "sellPrice": 65,
+        "exp": 30,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -309,6 +330,9 @@
         "matureTimes":-1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 296,
+        "sellPrice": 70,
+        "exp": 35,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -354,6 +378,9 @@
         "matureTimes":1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 325,
+        "sellPrice": 75,
+        "exp": 38,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -399,6 +426,9 @@
         "matureTimes":-1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 605,
+        "sellPrice": 100,
+        "exp": 40,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -444,6 +474,9 @@
         "matureTimes":2,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 700,
+        "sellPrice": 120,
+        "exp": 45,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -489,6 +522,9 @@
         "matureTimes":-1,
         "tempLow": 2,
         "tempHigh": 40,
+        "buyPrice": 2600,
+        "sellPrice": 350,
+        "exp": 60,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -540,6 +576,9 @@
         "matureTimes":-1,
         "tempLow": 2,
         "tempHigh": 40,
+        "buyPrice": 2000,
+        "sellPrice": 280,
+        "exp": 55,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -585,6 +624,9 @@
         "matureTimes":1,
         "tempLow": 2,
         "tempHigh": 40,
+        "buyPrice": 3500,
+        "sellPrice": 450,
+        "exp": 65,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -636,6 +678,9 @@
         "matureTimes":-1,
         "tempLow": 2,
         "tempHigh": 40,
+        "buyPrice": 5500,
+        "sellPrice": 600,
+        "exp": 75,
         "lifecycle":[
             {
                 "name": "种子期",
@@ -687,6 +732,9 @@
         "matureTimes":1,
         "tempLow": 2,
         "tempHigh": 25,
+        "buyPrice": 95,
+        "sellPrice": 20,
+        "exp": 10,
         "lifecycle":[
             {
                 "name": "种子期",
