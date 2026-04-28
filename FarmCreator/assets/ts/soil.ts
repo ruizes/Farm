@@ -1,6 +1,7 @@
 import { _decorator, Component, TiledMap, TiledLayer, SpriteAtlas, Vec2, Node, Vec3, UITransform, UIOpacity, TiledObjectGroup, AudioClip, SpriteFrame, } from 'cc';
-import { CropNode, CropIdRange } from './Crop';
+import { CropNode, CropIdRange, CropData } from './Crop';
 import { Common, common } from './Common';
+import { playerData } from './PlayerData';
 
 const { ccclass, property } = _decorator;
 
@@ -62,6 +63,9 @@ export class Soil extends Component {
     // 土地上种植的作物
     private crops: CropNode[] = [];
 
+    // 已开垦的土地位置集合
+    private extendedLands: Set<string> = new Set();
+
     onLoad() {
         //////////////////////////////////
         // 学习测试用的隐藏掉
@@ -93,7 +97,7 @@ export class Soil extends Component {
         this.ExtendBrandTileY = YCountOfCrops;
         this.initExtendBrand();
 
-        this.initCrops();
+        this.initLandsWithCrops();
 
         this.node.on(Node.EventType.TOUCH_START, this.onTouchStart, this);
     }
@@ -110,11 +114,65 @@ export class Soil extends Component {
         const uiTransform = this.mapNode.node.getComponent(UITransform);
         const localClickPos = uiTransform.convertToNodeSpaceAR(new Vec3(clickPos.x, clickPos.y, 0));
 
-
         // 将点击位置转换为瓦块坐标
         const tilePos = this.getTilePos(localClickPos);
 
         console.log(`点击的瓦块坐标为: (${tilePos.x}, ${tilePos.y})`);
+
+        // 检查是否点击了已开垦的土地
+        if (this.isLandExtended(tilePos.x, tilePos.y)) {
+            // 检查该位置是否已有作物
+            const existingCrop = this.getCropAt(tilePos.x, tilePos.y);
+            
+            if (existingCrop) {
+                // 已有作物，点击作物会由CropNode自己处理
+                console.log("该位置已有作物");
+            } else {
+                // 空地，尝试种植
+                this.tryPlantSeed(tilePos.x, tilePos.y);
+            }
+        } else {
+            console.log("该土地未开垦");
+        }
+    }
+
+    tryPlantSeed(x: number, y: number): void {
+        const selectedSeedId = playerData.selectedSeedId;
+        
+        if (selectedSeedId <= 0) {
+            console.log("请先从仓库选择种子！");
+            common.audioController.playSoundClick();
+            return;
+        }
+        
+        if (!playerData.hasSeed(selectedSeedId)) {
+            console.log("种子数量不足！请先到商店购买。");
+            common.audioController.playSoundClick();
+            return;
+        }
+        
+        // 种植种子
+        const cropData = this.getCropDataById(selectedSeedId);
+        if (cropData) {
+            console.log(`种植 ${cropData.CropName} 于 (${x}, ${y})`);
+            
+            // 扣除种子
+            playerData.useSeed(selectedSeedId);
+            
+            // 创建作物
+            this.addCropWithId(x, y, selectedSeedId);
+            
+            common.audioController.playSoundClick();
+        }
+    }
+
+    getCropDataById(cropId: number): CropData | null {
+        for (let i = 0; i < CropData.AllCrops.length; i++) {
+            if (CropData.AllCrops[i].CropId === cropId) {
+                return CropData.AllCrops[i];
+            }
+        }
+        return null;
     }
 
     getTilePos(localClickPos: Vec3): Vec2 {
@@ -130,21 +188,64 @@ export class Soil extends Component {
         return new Vec2(tileX, tileY);
     }
 
-    // 初始化植物
-    initCrops(): void {
+    // 检查土地是否已开垦
+    isLandExtended(x: number, y: number): boolean {
+        return this.extendedLands.has(`${x},${y}`);
+    }
+
+    // 获取指定位置的作物
+    getCropAt(x: number, y: number): CropNode | null {
+        // 清理已销毁的作物
+        this.crops = this.crops.filter(crop => crop.isValid);
+        
+        for (let i = 0; i < this.crops.length; i++) {
+            if (this.crops[i].TilePosX === x && this.crops[i].TilePosY === y) {
+                return this.crops[i];
+            }
+        }
+        return null;
+    }
+
+    // 初始化土地和初始作物
+    initLandsWithCrops(): void {
         let layerSize = this.soilLayer.getLayerSize();
         for (let x = 0; x < layerSize.width; x++) {
             for (let y = 0; y < YCountOfCrops; y++) {
                 this.extendLand(x, y);
-                this.addCrop(x, y);
+                // 不再自动随机生成作物，让玩家自己种植
+                // this.addCrop(x, y);
+            }
+        }
+        
+        // 给玩家一些初始作物，让游戏更有趣
+        if (this.crops.length === 0 && CropData.AllCrops.length > 0) {
+            // 在中间位置种一些初始作物
+            const startX = Math.floor(layerSize.width / 2) - 1;
+            const startY = 0;
+            
+            // 种一些白萝卜作为初始作物
+            for (let x = startX; x < Math.min(startX + 2, layerSize.width); x++) {
+                for (let y = startY; y < Math.min(startY + 1, YCountOfCrops); y++) {
+                    this.addCropWithId(x, y, 101); // 白萝卜
+                }
             }
         }
     }
 
-    // 在行列处添加植物
+    // 初始化植物（旧方法，保留兼容性）
+    initCrops(): void {
+        this.initLandsWithCrops();
+    }
+
+    // 在行列处添加植物（旧方法，随机生成）
     addCrop(x: number, y: number): void {
+        this.addCropWithId(x, y, Common.getRandomNumber(CropIdRange.Low, CropIdRange.High));
+    }
+
+    // 在行列处添加指定ID的植物
+    addCropWithId(x: number, y: number, cropId: number): void {
         // 创建一个新的精灵节点
-        const cropNode = new CropNode(this.cropAtlas, Common.getRandomNumber(CropIdRange.Low, CropIdRange.High));
+        const cropNode = new CropNode(this.cropAtlas, cropId);
         if (cropNode.crop == null) {
             return;
         }
@@ -186,6 +287,7 @@ export class Soil extends Component {
         console.log("扩建土地：", x, y);
         this.soilLayer.setTileGIDAt(LandState.Fat, x, y, 1);
         this.soilLayer.markForUpdateRenderData();
+        this.extendedLands.add(`${x},${y}`);
     }
 
     // 初始化土地上的扩建牌
@@ -220,7 +322,8 @@ export class Soil extends Component {
             common.audioController.playSoundExtand();  // 播放扩建音效
 
             this.extendLand(this.ExtendBrandTileX, this.ExtendBrandTileY);
-            this.addCrop(this.ExtendBrandTileX, this.ExtendBrandTileY);
+            // 扩建后不再自动种植
+            // this.addCrop(this.ExtendBrandTileX, this.ExtendBrandTileY);
 
             this.ExtendBrandTileX++;
             if (this.ExtendBrandTileX >= this.WidthCount) {
