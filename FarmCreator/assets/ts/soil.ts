@@ -1,6 +1,7 @@
 import { _decorator, Component, TiledMap, TiledLayer, SpriteAtlas, Vec2, Node, Vec3, UITransform, UIOpacity, TiledObjectGroup, AudioClip, SpriteFrame, } from 'cc';
 import { CropNode, CropIdRange } from './Crop';
 import { Common, common } from './Common';
+import { TaskAchievementPanel } from './TaskAchievementPanel';
 
 const { ccclass, property } = _decorator;
 
@@ -96,6 +97,22 @@ export class Soil extends Component {
         this.initCrops();
 
         this.node.on(Node.EventType.TOUCH_START, this.onTouchStart, this);
+
+        this.createTaskAchievementPanel();
+    }
+
+    createTaskAchievementPanel(): void {
+        console.log('[Soil] 创建任务成就面板');
+        
+        const canvas = this.node.parent;
+        if (canvas) {
+            const panelNode = new Node('TaskAchievementPanelNode');
+            canvas.addChild(panelNode);
+            panelNode.addComponent(TaskAchievementPanel);
+            console.log('[Soil] 任务成就面板已创建');
+        } else {
+            console.warn('[Soil] 未找到Canvas节点，无法创建任务成就面板');
+        }
     }
 
     update(deltaTime: number) {
