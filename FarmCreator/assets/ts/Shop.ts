@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Label, Sprite, SpriteAtlas, Button, UITransform, UIOpacity, Vec3, Layers } from 'cc';
+import { _decorator, Component, Node, Label, Sprite, SpriteAtlas, Button, UITransform, UIOpacity, Vec3, Layers, Color } from 'cc';
 import { common } from './Common';
 import { CropData } from './Crop';
 import { playerData } from './PlayerData';
@@ -34,7 +34,9 @@ export class Shop extends Component {
         if (this.shopPanel) {
             this.shopPanel.active = false;
         }
-        
+    }
+
+    start() {
         this.initShopPanel();
     }
 
@@ -45,22 +47,92 @@ export class Shop extends Component {
     }
 
     createShopPanel() {
+        const canvas = this.findCanvas();
+        if (!canvas) {
+            console.error("找不到Canvas节点！");
+            return;
+        }
+
+        // 创建遮罩层（阻止点击穿透）
+        const maskNode = new Node('ShopMask');
+        maskNode.layer = Layers.Enum.UI_2D;
+        const maskTransform = maskNode.addComponent(UITransform);
+        maskTransform.setContentSize(2048, 1536);
+        maskNode.setPosition(new Vec3(0, 0, 90));
+        
+        const maskSprite = maskNode.addComponent(Sprite);
+        maskSprite.color = new Color(0, 0, 0, 150);
+        
+        // 遮罩层也要拦截点击
+        maskNode.on(Node.EventType.TOUCH_START, (event) => {
+            event.propagationStopped = true;
+        }, this);
+        
+        canvas.addChild(maskNode);
+
+        // 创建商店面板
         const panel = new Node('ShopPanel');
         panel.layer = Layers.Enum.UI_2D;
         
         const panelTransform = panel.addComponent(UITransform);
-        panelTransform.setContentSize(600, 400);
-        panel.setPosition(new Vec3(0, 0, 100));
+        panelTransform.setContentSize(700, 500);
+        panel.setPosition(new Vec3(0, 0, 95));
         
-        const panelOpacity = panel.addComponent(UIOpacity);
-        panelOpacity.opacity = 255;
+        // 添加背景
+        const bgNode = new Node('Background');
+        bgNode.layer = Layers.Enum.UI_2D;
+        const bgTransform = bgNode.addComponent(UITransform);
+        bgTransform.setContentSize(700, 500);
+        bgNode.setPosition(new Vec3(0, 0, 0));
+        
+        const bgSprite = bgNode.addComponent(Sprite);
+        bgSprite.color = new Color(80, 80, 100, 255);
+        
+        panel.addChild(bgNode);
+        
+        // 拦截面板点击
+        panel.on(Node.EventType.TOUCH_START, (event) => {
+            event.propagationStopped = true;
+        }, this);
         
         panel.active = false;
-        this.node.parent?.addChild(panel);
+        canvas.addChild(panel);
         this.shopPanel = panel;
         
+        // 保存遮罩引用
+        (this as any)._maskNode = maskNode;
+        maskNode.active = false;
+        
         this.createCloseButton(panel);
+        this.createTitle(panel);
         this.createShopItems(panel);
+    }
+
+    findCanvas(): Node | null {
+        let node: Node | null = this.node;
+        while (node) {
+            if (node.name === 'Canvas') {
+                return node;
+            }
+            node = node.parent;
+        }
+        return null;
+    }
+
+    createTitle(parent: Node) {
+        const titleNode = new Node('Title');
+        titleNode.layer = Layers.Enum.UI_2D;
+        
+        const titleTransform = titleNode.addComponent(UITransform);
+        titleTransform.setContentSize(200, 40);
+        titleNode.setPosition(new Vec3(0, 200, 1));
+        
+        const titleLabel = titleNode.addComponent(Label);
+        titleLabel.string = "商店 - 购买种子";
+        titleLabel.fontSize = 28;
+        titleLabel.color = new Color(255, 255, 255, 255);
+        
+        parent.addChild(titleNode);
     }
 
     createCloseButton(parent: Node) {
@@ -68,30 +140,58 @@ export class Shop extends Component {
         closeBtn.layer = Layers.Enum.UI_2D;
         
         const closeTransform = closeBtn.addComponent(UITransform);
-        closeTransform.setContentSize(60, 60);
-        closeBtn.setPosition(new Vec3(270, 170, 0));
+        closeTransform.setContentSize(50, 50);
+        closeBtn.setPosition(new Vec3(300, 200, 1));
+        
+        const closeSprite = closeBtn.addComponent(Sprite);
+        closeSprite.color = new Color(200, 50, 50, 255);
         
         const closeLabel = closeBtn.addComponent(Label);
         closeLabel.string = "X";
-        closeLabel.fontSize = 30;
-        closeLabel.color.set(255, 255, 255, 255);
+        closeLabel.fontSize = 28;
+        closeLabel.color = new Color(255, 255, 255, 255);
         
         const closeButton = closeBtn.addComponent(Button);
         closeButton.transition = Button.Transition.SCALE;
+        closeButton.target = closeBtn;
         
-        closeBtn.on(Node.EventType.TOUCH_START, () => {
+        closeBtn.on(Node.EventType.TOUCH_START, (event) => {
+            event.propagationStopped = true;
             this.closeShop();
         }, this);
         
         parent.addChild(closeBtn);
     }
 
+    getAtlas(): SpriteAtlas | null {
+        if (this.cropAtlas) {
+            return this.cropAtlas;
+        }
+        if (common.cropAtlas) {
+            return common.cropAtlas;
+        }
+        return null;
+    }
+
     createShopItems(parent: Node) {
         const crops = CropData.AllCrops;
-        const startX = -220;
-        const startY = 100;
-        const gapX = 150;
-        const gapY = -120;
+        if (crops.length === 0) {
+            console.log("作物数据还没加载，稍后再试");
+            return;
+        }
+
+        // 先清理旧的
+        for (let i = 0; i < this._shopItems.length; i++) {
+            if (this._shopItems[i].node && this._shopItems[i].node.isValid) {
+                this._shopItems[i].node.destroy();
+            }
+        }
+        this._shopItems = [];
+
+        const startX = -240;
+        const startY = 120;
+        const gapX = 160;
+        const gapY = -140;
         const itemsPerRow = 4;
 
         for (let i = 0; i < crops.length; i++) {
@@ -103,7 +203,7 @@ export class Shop extends Component {
             itemNode.setPosition(new Vec3(
                 startX + col * gapX,
                 startY + row * gapY,
-                0
+                1
             ));
             
             parent.addChild(itemNode);
@@ -120,70 +220,93 @@ export class Shop extends Component {
         itemNode.layer = Layers.Enum.UI_2D;
         
         const itemTransform = itemNode.addComponent(UITransform);
-        itemTransform.setContentSize(120, 100);
+        itemTransform.setContentSize(140, 120);
         
         const bgSprite = itemNode.addComponent(Sprite);
-        bgSprite.color.set(50, 50, 50, 200);
+        bgSprite.color = new Color(60, 60, 80, 255);
         
+        // 拦截商品项点击
+        itemNode.on(Node.EventType.TOUCH_START, (event) => {
+            event.propagationStopped = true;
+        }, this);
+
+        // 图标
         const iconNode = new Node('Icon');
         iconNode.layer = Layers.Enum.UI_2D;
         const iconTransform = iconNode.addComponent(UITransform);
         iconTransform.setContentSize(50, 50);
-        iconNode.setPosition(new Vec3(0, 15, 0));
+        iconNode.setPosition(new Vec3(0, 25, 1));
         
         const iconSprite = iconNode.addComponent(Sprite);
-        if (this.cropAtlas) {
-            const spriteFrame = this.cropAtlas.getSpriteFrame(`crop_${crop.CropId}_04`);
+        const atlas = this.getAtlas();
+        if (atlas) {
+            const spriteFrame = atlas.getSpriteFrame(`crop_${crop.CropId}_04`);
             if (spriteFrame) {
                 iconSprite.spriteFrame = spriteFrame;
+            } else {
+                // 如果没有找到特定帧，使用默认帧
+                const defaultFrame = atlas.getSpriteFrame('crop_start');
+                if (defaultFrame) {
+                    iconSprite.spriteFrame = defaultFrame;
+                }
             }
         }
         
         itemNode.addChild(iconNode);
         
+        // 名称
         const nameNode = new Node('NameLabel');
         nameNode.layer = Layers.Enum.UI_2D;
         const nameTransform = nameNode.addComponent(UITransform);
-        nameTransform.setContentSize(100, 20);
-        nameNode.setPosition(new Vec3(0, -10, 0));
+        nameTransform.setContentSize(120, 20);
+        nameNode.setPosition(new Vec3(0, -10, 1));
         
         const nameLabel = nameNode.addComponent(Label);
         nameLabel.string = crop.CropName;
-        nameLabel.fontSize = 14;
-        nameLabel.color.set(255, 255, 255, 255);
+        nameLabel.fontSize = 16;
+        nameLabel.color = new Color(255, 255, 255, 255);
         itemNode.addChild(nameNode);
         
+        // 价格
         const priceNode = new Node('PriceLabel');
         priceNode.layer = Layers.Enum.UI_2D;
         const priceTransform = priceNode.addComponent(UITransform);
-        priceTransform.setContentSize(100, 20);
-        priceNode.setPosition(new Vec3(0, -30, 0));
+        priceTransform.setContentSize(120, 18);
+        priceNode.setPosition(new Vec3(0, -30, 1));
         
         const priceLabel = priceNode.addComponent(Label);
-        priceLabel.string = `价格: ${crop.BuyPrice}`;
+        priceLabel.string = `价格: ${crop.BuyPrice} 金币`;
         priceLabel.fontSize = 12;
-        priceLabel.color.set(255, 215, 0, 255);
+        priceLabel.color = new Color(255, 215, 0, 255);
         itemNode.addChild(priceNode);
         
+        // 购买按钮
         const buyBtnNode = new Node('BuyButton');
         buyBtnNode.layer = Layers.Enum.UI_2D;
         const buyTransform = buyBtnNode.addComponent(UITransform);
-        buyTransform.setContentSize(80, 25);
-        buyBtnNode.setPosition(new Vec3(0, -50, 0));
+        buyTransform.setContentSize(100, 30);
+        buyBtnNode.setPosition(new Vec3(0, -55, 1));
         
         const buyBtnSprite = buyBtnNode.addComponent(Sprite);
-        buyBtnSprite.color.set(0, 150, 0, 255);
+        buyBtnSprite.color = new Color(0, 160, 50, 255);
         
         const buyBtnLabel = buyBtnNode.addComponent(Label);
         buyBtnLabel.string = "购买";
-        buyBtnLabel.fontSize = 14;
-        buyBtnLabel.color.set(255, 255, 255, 255);
+        buyBtnLabel.fontSize = 18;
+        buyBtnLabel.color = new Color(255, 255, 255, 255);
         
         const buyButton = buyBtnNode.addComponent(Button);
         buyButton.transition = Button.Transition.SCALE;
+        buyButton.target = buyBtnNode;
         
-        buyBtnNode.on(Node.EventType.TOUCH_START, () => {
-            this.buySeed(crop);
+        // 使用闭包保存crop引用
+        const cropId = crop.CropId;
+        const cropPrice = crop.BuyPrice;
+        const cropName = crop.CropName;
+        
+        buyBtnNode.on(Node.EventType.TOUCH_START, (event) => {
+            event.propagationStopped = true;
+            this.buySeed(cropId, cropPrice, cropName);
         }, this);
         
         itemNode.addChild(buyBtnNode);
@@ -191,19 +314,21 @@ export class Shop extends Component {
         return itemNode;
     }
 
-    buySeed(crop: CropData) {
-        if (playerData.gold >= crop.BuyPrice) {
-            playerData.addGold(-crop.BuyPrice);
-            playerData.addToInventory(crop.CropId, 1);
-            console.log(`购买了 ${crop.CropName}，花费 ${crop.BuyPrice} 金币`);
+    buySeed(cropId: number, price: number, name: string) {
+        console.log(`尝试购买 ${name}, 价格: ${price}`);
+        
+        if (playerData.gold >= price) {
+            playerData.addGold(-price);
+            playerData.addToInventory(cropId, 1);
+            console.log(`购买成功！剩余金币: ${playerData.gold}`);
             common.audioController.playSoundClick();
         } else {
-            console.log(`金币不足！需要 ${crop.BuyPrice} 金币，当前只有 ${playerData.gold} 金币`);
+            console.log(`金币不足！需要 ${price} 金币，当前只有 ${playerData.gold} 金币`);
         }
     }
 
     onTouchStart(event: Event) {
-        console.log("点击了商店");
+        console.log("点击了商店按钮");
         common.audioController.playSoundClick();
         this.toggleShop();
     }
@@ -218,15 +343,38 @@ export class Shop extends Component {
 
     openShop() {
         if (this.shopPanel) {
+            // 如果商品列表是空的，重新创建
+            if (this._shopItems.length === 0 && CropData.AllCrops.length > 0) {
+                this.createShopItems(this.shopPanel);
+            }
+            
+            // 显示遮罩
+            const maskNode = (this as any)._maskNode;
+            if (maskNode) {
+                maskNode.active = true;
+            }
+            
             this.shopPanel.active = true;
             this._isOpen = true;
             console.log("商店已打开");
+        } else {
+            this.initShopPanel();
+            if (this.shopPanel) {
+                this.openShop();
+            }
         }
     }
 
     closeShop() {
         if (this.shopPanel) {
             this.shopPanel.active = false;
+            
+            // 隐藏遮罩
+            const maskNode = (this as any)._maskNode;
+            if (maskNode) {
+                maskNode.active = false;
+            }
+            
             this._isOpen = false;
             console.log("商店已关闭");
         }
