@@ -330,7 +330,7 @@ export class Soil extends Component {
         uiTransform.setContentSize(100, 50);
         uiTransform.setAnchorPoint(0.5, 0.5);
 
-        this.backButton.setPosition(-280, 220, 0);
+        this.backButton.setPosition(-280, 150, 0);
 
         const sprite = this.backButton.addComponent(Sprite);
         const button = this.backButton.addComponent(Button);
@@ -599,6 +599,10 @@ export class Soil extends Component {
             label.string = "已偷取";
             label.color = new Color(128, 128, 128, 255);
             statusNode.active = true;
+        } else if (cropData.isMature && cropData.needsWater) {
+            label.string = "可偷取/需浇水";
+            label.color = new Color(255, 165, 0, 255);
+            statusNode.active = true;
         } else if (cropData.isMature) {
             label.string = "可偷取!";
             label.color = new Color(255, 215, 0, 255);
@@ -620,26 +624,32 @@ export class Soil extends Component {
             return;
         }
 
+        let actionTaken = false;
+
         if (FriendManager.canStealFromFriend(friend, cropData)) {
             const stolenGold = FriendManager.stealCrop(friend, cropData);
             if (stolenGold > 0) {
                 common.addGold(stolenGold);
                 console.log(`偷取成功！获得 ${stolenGold} 金币`);
+                actionTaken = true;
             }
         } else if (FriendManager.canWaterFriend(friend, cropData)) {
             const reward = FriendManager.waterFriendCrop(friend, cropData);
             if (reward > 0) {
                 common.addGold(reward);
                 console.log(`浇水成功！获得 ${reward} 金币`);
+                actionTaken = true;
             }
         } else {
-            console.log("该作物当前无法操作");
+            console.log("该作物当前无法操作（今日偷取/浇水次数已用完）");
         }
 
-        this.updateFriendCropSprite(cropNode, cropData);
-        const statusNode = cropNode.getChildByName("StatusLabel");
-        if (statusNode) {
-            this.updateFriendCropStatusLabel(statusNode, cropData);
+        if (actionTaken) {
+            this.updateFriendCropSprite(cropNode, cropData);
+            const statusNode = cropNode.getChildByName("StatusLabel");
+            if (statusNode) {
+                this.updateFriendCropStatusLabel(statusNode, cropData);
+            }
         }
 
         if (common.audioController) {

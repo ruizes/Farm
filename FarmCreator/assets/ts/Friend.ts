@@ -96,11 +96,11 @@ export class FriendManager {
                 cropData.lifecycleStartTime = Date.now() - randomMinutes * 60 * 1000;
                 cropData.plantTime = cropData.lifecycleStartTime;
 
-                if (Common.getRandomNumber(1, 10) <= 3) {
+                if (Common.getRandomNumber(1, 10) <= 6) {
                     cropData.isMature = true;
                 }
 
-                if (Common.getRandomNumber(1, 10) <= 4) {
+                if (Common.getRandomNumber(1, 10) <= 7) {
                     cropData.needsWater = true;
                 }
 
@@ -131,7 +131,7 @@ export class FriendManager {
     public static canStealFromFriend(friend: FriendData, crop: FriendCropData): boolean {
         if (!crop.isMature) return false;
         if (crop.wasStolen) return false;
-        if (friend.stolenToday >= 3) return false;
+        if (friend.stolenToday >= 10) return false;
         return true;
     }
 
@@ -145,14 +145,14 @@ export class FriendManager {
         crop.isMature = false;
         friend.stolenToday++;
 
-        console.log(`从 ${friend.name} 偷取了作物，获得 ${stolenValue} 金币`);
+        console.log(`从 ${friend.name} 偷取了作物，获得 ${stolenValue} 金币（今日已偷: ${friend.stolenToday}/10）`);
         return stolenValue;
     }
 
     public static canWaterFriend(friend: FriendData, crop: FriendCropData): boolean {
         if (!crop.needsWater) return false;
-        if (crop.waterHelpCount >= 2) return false;
-        if (friend.waterHelpToday >= 5) return false;
+        if (crop.waterHelpCount >= 5) return false;
+        if (friend.waterHelpToday >= 20) return false;
         return true;
     }
 
@@ -166,7 +166,7 @@ export class FriendManager {
         crop.waterHelpCount++;
         friend.waterHelpToday++;
 
-        console.log(`帮助 ${friend.name} 浇水，获得 ${reward} 金币`);
+        console.log(`帮助 ${friend.name} 浇水，获得 ${reward} 金币（今日已浇水: ${friend.waterHelpToday}/20）`);
         return reward;
     }
 
